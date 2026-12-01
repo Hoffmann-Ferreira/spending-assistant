@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  expenses      Expense[]
+  limits        MonthlyLimit[]
+  notifications Notification[]
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  userId      String
+  amountCents Int
+  category    String
+  description String
+  spentAt     DateTime
+  competence  String   // AAAA-MM, derivado de spentAt em UTC
+  createdAt   DateTime @default(now())
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@index([userId, competence])
+}
+
+model MonthlyLimit {
+  id          String   @id @default(uuid())
+  userId      String
+  competence  String
+  amountCents Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, competence])
+}
+
+model Notification {
+  id             String    @id @default(uuid())
+  userId         String
+  competence     String
+  type           String    // limit_near | limit_exceeded | high_single_expense
+  expenseId      String?
+  message        String
+  status         String    @default("pending") // pending | sent | failed
+  attempts       Int       @default(0)
+  idempotencyKey String    @unique
+  createdAt      DateTime  @default(now())
+  sentAt         DateTime?
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expense Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, competence])
+}

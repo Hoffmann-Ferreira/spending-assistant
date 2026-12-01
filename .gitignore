@@ -30,3 +30,12 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Pacotes de instrução para assistentes de IA (gerados por ferramentas)
+.agents/
+.windsurf/
+skills-lock.json
+**/.claude/skills/
+
+# Configuração local do Claude Code (não versionar)
+**/.claude/settings.local.json
